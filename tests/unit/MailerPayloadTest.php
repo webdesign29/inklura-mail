@@ -104,6 +104,24 @@ $check( ( isset( $p['from'] ) ? $p['from'] : '' ) === 'Site <s@x.co>', 'from hea
 $check( isset( $p['cc'] ) && $p['cc'] === array( 'c1@x.co', 'c2@x.co' ), 'cc split into array' );
 $check( isset( $p['bcc'] ) && $p['bcc'] === array( 'b1@x.co' ), 'bcc split into array' );
 
+// Repeated copy headers can be interleaved and contain comma-separated lists.
+$lines = array(
+	'Cc: first@example.test, second@example.test',
+	'Bcc: hidden@example.test',
+	'CC: third@example.test',
+	'bCc: other@example.test',
+);
+foreach ( array( $lines, implode( "\r\n", $lines ) ) as $headers ) {
+	$p = $mailer->build_payload(
+		array(
+			'to'      => 'recipient@example.test',
+			'headers' => $headers,
+		)
+	);
+	$check( $p['cc'] === array( 'first@example.test', 'second@example.test', 'third@example.test' ), 'keeps all repeated Cc recipients in order' );
+	$check( $p['bcc'] === array( 'hidden@example.test', 'other@example.test' ), 'keeps repeated Bcc recipients separate from Cc' );
+}
+
 // --- build_payload: configured From override applies when no From header ---
 im_test_reset();
 $GLOBALS['_im_opts'][ Plugin::SETTINGS_OPTION ] = array(

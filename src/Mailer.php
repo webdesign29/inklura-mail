@@ -473,7 +473,16 @@ class Mailer {
 				continue;
 			}
 			list( $name, $value ) = explode( ':', $line, 2 );
-			$out[ strtolower( trim( $name ) ) ] = trim( $value );
+
+			$name  = strtolower( trim( $name ) );
+			$value = trim( $value );
+
+			// WordPress accepts more than one Cc or Bcc line.
+			if ( ( 'cc' === $name || 'bcc' === $name ) && isset( $out[ $name ] ) ) {
+				$out[ $name ] .= ', ' . $value;
+			} else {
+				$out[ $name ] = $value;
+			}
 		}
 		return $out;
 	}
